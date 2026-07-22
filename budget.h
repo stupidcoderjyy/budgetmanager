@@ -11,28 +11,39 @@
 
 #include "rmb.h"
 
-struct Item {
+struct BudgetClassItem {
     std::string name;
-    double weight_norm;
-    Rmb allocated{};
+    double weight;
+    std::string value_expr;
     Rmb original{};
+    Rmb value{};
+};
+
+enum class BalanceActions { kPositive, kNegative };
+
+struct BudgetClass {
+    std::string name;
+    double weight;
+    std::unordered_map<BalanceActions, std::string> balance_actions;
+    std::vector<BudgetClassItem> items;
+    Rmb balance{};
 };
 
 class Budget {
 public:
     explicit Budget(const std::string& json_file);
-    void SetTotalBudget(Rmb total);
-    void SetCurrent(const std::function<Rmb(Item&)>& getter);
+    void SetCurrent(const std::function<Rmb(BudgetClass&, BudgetClassItem&)>& getter);
+    void Dispatch(Rmb budget);
+    void Store(const std::string& name, Rmb value);
     void Print() const;
-    const std::vector<Item>& items() const { return items_; }
 
 private:
-    std::vector<Item> items_;
     Rmb total_budget_{};
-
-    void LoadFromJson(const nlohmann::json& j);
-    static void NormalizeWeights(
-            const nlohmann::json& j, std::unordered_map<std::string, double>& weights);
+    std::vector<BudgetClass> budget_classes_;
+    std::unordered_map<std::string, size_t> budget_class_map_;
+    void LoadJson(const nlohmann::json& j);
+    void NormalizeWeight();
+    static void Store(BudgetClass& bc, Rmb value);
 };
 
 #endif  // BUDGETMANAGER_BUDGET_H

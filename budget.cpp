@@ -23,75 +23,37 @@ Budget::Budget(const std::string& json_file) {
     } catch (const nlohmann::json::parse_error& e) {
         throw std::runtime_error("JSON 解析错误: " + std::string(e.what()));
     }
-    LoadFromJson(j);
+    LoadJson(j);
 }
 
-void Budget::LoadFromJson(const nlohmann::json& j) {
-    std::unordered_map<std::string, double> category_weights;
-    NormalizeWeights(j, category_weights);
-
-    for (auto& [cat_name, cat_data] : j.items()) {
-        if (!cat_data.contains("items") || !cat_data["items"].is_object()) {
-            throw std::runtime_error(
-                    std::format("分类 '{}' 缺少 items 字段或类型不正确", cat_name));
-        }
-        const auto& items_json = cat_data["items"];
-        std::unordered_map<std::string, double> item_weights;
-        NormalizeWeights(items_json, item_weights);
-        for (auto& [item_name, item_data] : items_json.items()) {
-            Item item;
-            item.name = std::format("{}/{}", cat_name, item_name);
-            item.weight_norm = item_weights[item_name] * category_weights[cat_name];
-            items_.push_back(std::move(item));
+void Budget::SetCurrent(const std::function<Rmb(BudgetClass&, BudgetClassItem&)>& getter) {
+    for (auto& clz : budget_classes_) {
+        for (auto& item : clz.items) {
+            item.original = getter(clz, item);
         }
     }
 }
 
-void Budget::NormalizeWeights(
-        const nlohmann::json& j, std::unordered_map<std::string, double>& weights) {
-    double total_weights = 0.0;
-    for (auto& [name, data] : j.items()) {
-        if (data.contains("weight") && data["weight"].is_number()) {
-            auto w = data["weight"].get<double>();
-            total_weights += w;
-            weights[name] = w;
+void Budget::Dispatch(Rmb budget) {
+    NormalizeWeight();
+    Rmb actual_total{};
+    for (int i = 0; i < budget_classes_.size(); ++i) {
+        auto& clz = budget_classes_[i];
+        if (i == budget_classes_.size() - 1) {
+            Store(clz, budget - actual_total);
         } else {
-            throw std::runtime_error(std::format("'{}' 缺少 weight 字段或类型不正确", name));
-        }
-    }
-    if (total_weights == 0) {
-        throw std::runtime_error("所有分类的权重之和为 0，无法归一化");
-    }
-    for (auto& w : weights | std::views::values) {
-        w /= total_weights;
-    }
-}
-
-void Budget::SetTotalBudget(Rmb total) {
-    total_budget_ = total;
-    switch (auto size = items_.size()) {
-        case 0:
-            break;
-        case 1:
-            items_[0].allocated = total;
-            break;
-        default: {
-            Rmb actual{};
-            for (int i = 0; i < size - 1; ++i) {
-                Rmb delta = std::floor(static_cast<double>(total.value) * items_[i].weight_norm);
-                items_[i].allocated = delta;
-                actual += delta;
-            }
-            items_.back().allocated = total - actual;
-            break;
+            Rmb delta = std::floor(static_cast<double>(budget.value) * clz.weight);
+            Store(clz, delta);
+            actual_total += delta;
         }
     }
 }
 
-void Budget::SetCurrent(const std::function<Rmb(Item&)>& getter) {
-    for (auto& item : items_) {
-        item.original = getter(item);
+void Budget::Store(const std::string& name, Rmb value) {
+    if (!budget_class_map_.contains(name)) {
+        throw std::runtime_error("unknown budget class: " + name);
     }
+    Store(budget_classes_[budget_class_map_[name]], value);
 }
 
 void Budget::Print() const {
@@ -105,17 +67,20 @@ void Budget::Print() const {
     std::cout << '\n';
     double total_weight = 0;
     Rmb total_alloc{}, total_original{}, total_budget{};
-    for (const auto& [name, weight, alloc, orig] : items_) {
-        std::cout << PadStyled(name, 30);
-        std::cout << PadStyled(std::format("{:.2f}%", weight * 100.0), 10);
-        std::cout << PadStyled(std::format("{}", orig.Format()), 10);
-        std::cout << PadStyled(std::format("{}", alloc.Format()), 10);
-        std::cout << PadStyled(std::format("{}", (alloc + orig).Format()), 10);
-        std::cout << '\n';
-        total_weight += weight;
-        total_alloc += alloc;
-        total_original += orig;
-        total_budget += alloc + orig;
+    for (auto& clz : budget_classes_) {
+        for (auto& [name, weight, actions, orig, value] : clz.items) {
+            std::cout << PadStyled(name, 30);
+            double w = weight * clz.weight;
+            std::cout << PadStyled(std::format("{:.2f}%", w * 100.0), 10);
+            std::cout << PadStyled(std::format("{}", orig.Format()), 10);
+            std::cout << PadStyled(std::format("{}", value.Format()), 10);
+            std::cout << PadStyled(std::format("{}", (value + orig).Format()), 10);
+            std::cout << '\n';
+            total_weight += w;
+            total_alloc += value;
+            total_original += orig;
+            total_budget += value + orig;
+        }
     }
     std::cout << std::string(70, '-') << '\n';
     std::cout << PadStyled("总预算", 30);
@@ -125,4 +90,104 @@ void Budget::Print() const {
     std::cout << PadStyled(total_budget.Format(), 10);
     std::cout << '\n';
     std::cout.flush();
+}
+
+void Budget::LoadJson(const nlohmann::json& j) {
+    for (auto& [clz_name, clz_data] : j.items()) {
+        if (!clz_data.contains("items") || !clz_data["items"].is_object()) {
+            throw std::runtime_error(
+                    std::format("分类 '{}' 缺少 items 字段或类型不正确", clz_name));
+        }
+        BudgetClass bc{};
+        bc.name = clz_name;
+        if (!clz_data.contains("weight") || !clz_data["weight"].is_number()) {
+            throw std::runtime_error(std::format("'{}' 缺少 weight 字段或类型不正确", clz_name));
+        }
+        bc.weight = clz_data["weight"].get<double>();
+
+        if (clz_data.contains("actions")) {
+            for (const auto& actions_item = clz_data["actions"].items();
+                    auto& [act_name, act_data] : actions_item) {
+                if (act_name == "overflow" && act_data.is_string()) {
+                    bc.balance_actions[BalanceActions::kPositive] = act_data.get<std::string>();
+                } else if (act_name == "deficit" && act_data.is_string()) {
+                    bc.balance_actions[BalanceActions::kNegative] = act_data.get<std::string>();
+                } else {
+                    throw std::runtime_error(
+                            std::format("操作: '{}' 不可识别或类型不正确", act_name));
+                }
+            }
+        }
+
+        for (const auto& items_json = clz_data["items"];
+                auto& [item_name, item_data] : items_json.items()) {
+            BudgetClassItem item;
+            item.name = item_name;
+            if (!item_data.contains("weight") || !item_data["weight"].is_number()) {
+                throw std::runtime_error(
+                        std::format("'{}' 缺少 weight 字段或类型不正确", item_name));
+            }
+            item.weight = item_data["weight"].get<double>();
+            if (item_data.contains("value") && item_data["value"].is_string()) {
+                item.value_expr = item_data["value"].get<std::string>();
+            }
+            bc.items.push_back(std::move(item));
+        }
+        budget_class_map_[clz_name] = budget_classes_.size();
+        budget_classes_.push_back(std::move(bc));
+    }
+}
+
+template <typename I>
+void NormalizeItemWeights(const std::string& type, std::vector<I>& items) {
+    double total_weight = 0;
+    for (I& i : items) {
+        if (i.weight < 0) {
+            throw std::runtime_error(std::format("{}'{}'的权重为负", type, i.name));
+        }
+        total_weight += i.weight;
+    }
+    if (total_weight == 0) {
+        throw std::runtime_error(std::format("{}的权重和为0", type));
+    }
+    for (I& i : items) {
+        i.weight /= total_weight;
+    }
+}
+
+void Budget::NormalizeWeight() {
+    NormalizeItemWeights("预算类", budget_classes_);
+    for (auto& clz : budget_classes_) {
+        NormalizeItemWeights("预算条目", clz.items);
+    }
+}
+
+void Budget::Store(BudgetClass& bc, Rmb value) {
+    value += bc.balance;
+    bc.balance = 0;
+    // 计算默认值
+    Rmb actual_total{};
+    for (auto& item : bc.items) {
+        Rmb delta = std::floor(static_cast<double>(value.value) * item.weight);
+        item.value += delta;
+        actual_total += delta;
+    }
+    if (!bc.items.empty()) {
+        bc.items.back().value += value - actual_total;
+    }
+    // 覆盖默认值
+    for (auto& item : bc.items) {
+        Rmb old = item.value;
+        //TODO 解析value
+        bc.balance += old - item.value;
+    }
+    if (bc.balance == 0) {
+        return;
+    }
+    // 处理剩余值
+    if (bc.balance > 0) {
+        //TODO 处理溢出值
+    } else {
+        //TODO
+    }
 }

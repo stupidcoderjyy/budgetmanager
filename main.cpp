@@ -1,7 +1,6 @@
 #include <Windows.h>
 
 #include <iostream>
-#include <limits>
 #include <string>
 
 #include "budget.h"
@@ -22,8 +21,8 @@ Rmb ReadRmb() {
     }
 }
 
-Rmb ReadCurrentBalance(Item& item) {
-    std::cout << item.name << ": ";
+Rmb ReadCurrentBalance(BudgetClass& clz, BudgetClassItem& item) {
+    std::cout << clz.name << "/" << item.name << ": ";
     return ReadRmb();
 }
 
@@ -38,7 +37,7 @@ int main(int argc, char* argv[]) {
         std::cout << "总预算: ";
         Rmb total = ReadRmb();
         budget.SetCurrent(&ReadCurrentBalance);
-        budget.SetTotalBudget(total);
+        budget.Dispatch(total);
         budget.Print();
     } catch (const std::exception& e) {
         std::cerr << "错误: " << e.what() << std::endl;

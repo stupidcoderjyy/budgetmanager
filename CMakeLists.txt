@@ -42,9 +42,12 @@ if(NOT CLANG_FORMAT)
 endif()
 
 if(CLANG_FORMAT)
-    file(GLOB_RECURSE ALL_SOURCE_FILES
-            "${PROJECT_SOURCE_DIR}/*.cpp"
-            "${PROJECT_SOURCE_DIR}/*.h"
+    set(ALL_SOURCE_FILES
+            budget.cpp
+            budget.h
+            main.cpp
+            rmb.h
+            rmb.cpp
     )
     add_custom_target(format
             COMMAND ${CLANG_FORMAT} -i -style=file ${ALL_SOURCE_FILES}

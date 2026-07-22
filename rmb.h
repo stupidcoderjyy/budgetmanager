@@ -49,6 +49,14 @@ struct Rmb {
 
     Rmb operator-() const { return {-value}; }  // 一元负号
 
+    // ----- 比较运算符（非成员函数，便于隐式转换） -----
+    friend bool operator==(const Rmb& lhs, const Rmb& rhs) { return lhs.value == rhs.value; }
+    friend bool operator!=(const Rmb& lhs, const Rmb& rhs) { return !(lhs == rhs); }
+    friend bool operator<(const Rmb& lhs, const Rmb& rhs) { return lhs.value < rhs.value; }
+    friend bool operator<=(const Rmb& lhs, const Rmb& rhs) { return lhs.value <= rhs.value; }
+    friend bool operator>(const Rmb& lhs, const Rmb& rhs) { return lhs.value > rhs.value; }
+    friend bool operator>=(const Rmb& lhs, const Rmb& rhs) { return lhs.value >= rhs.value; }
+
     // ---- 友元流输出 ----
     friend std::ostream& operator<<(std::ostream& os, const Rmb& rmb) {
         os << rmb.Format();
