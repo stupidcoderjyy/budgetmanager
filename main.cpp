@@ -1,0 +1,50 @@
+#include <Windows.h>
+
+#include <iostream>
+#include <limits>
+#include <string>
+
+#include "budget.h"
+
+using std::uint64_t;
+
+Rmb ReadRmb() {
+    std::string line;
+    std::getline(std::cin, line);
+    if (line.empty()) {
+        return 0ULL;
+    }
+    try {
+        return Rmb::Parse(line);
+    } catch (...) {
+        std::cerr << "输入无效，使用默认值 0\n";
+        return 0ULL;
+    }
+}
+
+Rmb ReadCurrentBalance(Item& item) {
+    std::cout << item.name << ": ";
+    return ReadRmb();
+}
+
+int main(int argc, char* argv[]) {
+    try {
+        SetConsoleOutputCP(CP_UTF8);  // 使控制台支持 UTF-8（Windows）
+        if (argc < 2) {
+            std::cerr << "用法: " << argv[0] << " <json文件>\n";
+            return 1;
+        }
+        Budget budget(argv[1]);
+        std::cout << "总预算: ";
+        Rmb total = ReadRmb();
+        budget.SetCurrent(&ReadCurrentBalance);
+        budget.SetTotalBudget(total);
+        budget.Print();
+    } catch (const std::exception& e) {
+        std::cerr << "错误: " << e.what() << std::endl;
+        return 1;
+    }
+    std::cout << "\n按任意键退出...";
+    std::cin.get();
+    return 0;
+}
