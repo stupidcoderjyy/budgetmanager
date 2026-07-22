@@ -1,0 +1,23 @@
+%%TOKEN
+
+string: "\"[^\"]*\"";
+id: "\a\w*";
+
+%%
+
+%%SYNTAX
+
+stmt : @id '(' args ')'
+     ;
+
+expr : @string
+     ;
+
+args : arg
+     | args ',' arg
+     ;
+
+arg  : expr
+     ;
+
+%%

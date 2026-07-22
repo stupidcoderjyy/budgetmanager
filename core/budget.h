@@ -5,11 +5,14 @@
 #ifndef BUDGETMANAGER_BUDGET_H
 #define BUDGETMANAGER_BUDGET_H
 
+#include <compile/parser.h>
+
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
 #include "rmb.h"
+#include "rmb_expr_parser_core.h"
 
 struct BudgetClassItem {
     std::string name;
@@ -41,9 +44,13 @@ private:
     Rmb total_budget_{};
     std::vector<BudgetClass> budget_classes_;
     std::unordered_map<std::string, size_t> budget_class_map_;
+    RmbExprLexerCore rmb_expr_lexer_core_;
+    RmbExprParserCore rmb_expr_parser_core_;
+    common::Lexer rmb_expr_lexer_;
+    common::Parser rmb_expr_parser_;
     void LoadJson(const nlohmann::json& j);
     void NormalizeWeight();
-    static void Store(BudgetClass& bc, Rmb value);
+    void Store(BudgetClass& bc, Rmb value);
 };
 
 #endif  // BUDGETMANAGER_BUDGET_H

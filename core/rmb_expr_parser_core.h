@@ -1,0 +1,73 @@
+//
+// Created by PC on 2026/7/22.
+//
+
+#ifndef BUDGETMANAGER_RMB_EXPR_PARSER_CORE_H
+#define BUDGETMANAGER_RMB_EXPR_PARSER_CORE_H
+
+#include <stack>
+
+#include "rmb.h"
+#include "rmb_expr_parser_data.h"
+
+using common::Token;
+
+struct TokenRmb : rmb_expr::gen::TokenRmb {
+    Rmb val{};
+    common::TokenMatchResult OnMatched(
+            const std::string& lexeme, common::CompilerInput& ci) override;
+};
+
+struct TokenId : rmb_expr::gen::TokenId {
+    std::string val_;
+    common::TokenMatchResult OnMatched(
+            const std::string& lexeme, common::CompilerInput& ci) override;
+};
+
+struct RmbExprLexerCore : rmb_expr::gen::RmbExprLexerData {
+    void InitTokenSuppliers(std::vector<common::TokenSupplier>& vec) override;
+};
+
+struct FuncInfo {
+    std::function<void(std::stack<Rmb>&)> func;
+    int argc;
+};
+
+class RmbExprParserCore : public rmb_expr::gen::RmbExprParserData {
+public:
+    RmbExprParserCore();
+    Rmb result() const { return result_; }
+    void SetDefaultValue(Rmb rmb);
+protected:
+    // ROOT → expr
+    void ReduceRoot(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → expr '+' expr
+    void ReduceExpr0(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → expr '-' expr
+    void ReduceExpr1(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → '-' expr
+    void ReduceExpr2(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → '(' expr ')'
+    void ReduceExpr3(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → @id '(' args ')'
+    void ReduceExpr4(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → @rmb
+    void ReduceExpr5(const std::vector<std::unique_ptr<Token>>& props) override;
+    // expr → @id
+    void ReduceExpr6(const std::vector<std::unique_ptr<Token>>& props) override;
+    // args → arg
+    void ReduceArgs0(const std::vector<std::unique_ptr<Token>>& props) override;
+    // args → args ',' arg
+    void ReduceArgs1(const std::vector<std::unique_ptr<Token>>& props) override;
+    // arg → expr
+    void ReduceArg(const std::vector<std::unique_ptr<Token>>& props) override;
+
+private:
+    std::stack<Rmb> stack_;
+    std::unordered_map<std::string, Rmb> variables_;
+    std::unordered_map<std::string, FuncInfo> functions_;
+    int argc_ = 0;
+    Rmb result_;
+};
+
+#endif  //BUDGETMANAGER_RMB_EXPR_PARSER_CORE_H

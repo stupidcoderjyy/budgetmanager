@@ -1,0 +1,26 @@
+%%TOKEN
+
+rmb: "-?\d+(\.\d|\.\d\d)?";
+id: "\a\w*";
+
+%%
+
+%%SYNTAX
+
+expr : expr '+' $1L expr %1L
+     | expr '-' $1L expr %1L
+     | '-' expr %5
+     | '(' expr ')'
+     | @id '(' args ')'
+     | @rmb
+     | @id
+     ;
+
+args : arg
+     | args ',' arg
+     ;
+
+arg  : expr
+     ;
+
+%%

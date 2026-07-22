@@ -4,6 +4,7 @@
 
 #include "budget.h"
 
+#include <compile/compiler_input.h>
 #include <stupidcoder/common/util/print_util.h>
 
 #include <algorithm>
@@ -12,7 +13,9 @@
 #include <iostream>
 #include <stdexcept>
 
-Budget::Budget(const std::string& json_file) {
+#include "rmb_expr_parser_core.h"
+
+Budget::Budget(const std::string& json_file): rmb_expr_lexer_(rmb_expr_lexer_core_), rmb_expr_parser_(rmb_expr_parser_core_) {
     std::ifstream file(json_file);
     if (!file.is_open()) {
         throw std::runtime_error("无法打开文件: " + json_file);
@@ -178,7 +181,10 @@ void Budget::Store(BudgetClass& bc, Rmb value) {
     // 覆盖默认值
     for (auto& item : bc.items) {
         Rmb old = item.value;
-        //TODO 解析value
+        rmb_expr_parser_core_.SetDefaultValue(old);
+        auto ci = common::CompilerInput::FromString(item.value_expr);
+        rmb_expr_parser_.Parse(rmb_expr_lexer_, *ci);
+        item.value = rmb_expr_parser_core_.result();
         bc.balance += old - item.value;
     }
     if (bc.balance == 0) {

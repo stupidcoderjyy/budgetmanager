@@ -8,19 +8,23 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
 
 set(LIB_PREFIX_PATH "C:/msys64/mingw64")
 list(PREPEND CMAKE_PREFIX_PATH ${LIB_PREFIX_PATH})
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 find_package(nlohmann_json REQUIRED)
 find_package(stupidcoder REQUIRED)
 
-add_executable(${PROJECT_NAME}
-        main.cpp
-        budget.cpp
-        rmb.cpp
-)
+add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME}
         stupidcoder::common
+        stupidcoder::budgetmanager_core
 )
+
+add_subdirectory(core)
+add_subdirectory(rmb_expr_parser)
+add_subdirectory(action_parser)
+add_subdirectory(thirdparty)
+add_subdirectory(test)
 
 # 复制 example.json 到构建目录
 add_custom_target(copy_json ALL
@@ -42,12 +46,12 @@ if(NOT CLANG_FORMAT)
 endif()
 
 if(CLANG_FORMAT)
-    set(ALL_SOURCE_FILES
-            budget.cpp
-            budget.h
+    file(GLOB_RECURSE ALL_SOURCE_FILES
+            "${PROJECT_SOURCE_DIR}/core/*.cpp"
+            "${PROJECT_SOURCE_DIR}/core/*.h"
+    )
+    list(APPEND ALL_SOURCE_FILES
             main.cpp
-            rmb.h
-            rmb.cpp
     )
     add_custom_target(format
             COMMAND ${CLANG_FORMAT} -i -style=file ${ALL_SOURCE_FILES}
