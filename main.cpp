@@ -41,7 +41,6 @@ int main(int argc, char* argv[]) {
         budget.Print();
     } catch (const std::exception& e) {
         std::cerr << "错误: " << e.what() << std::endl;
-        return 1;
     }
     std::cout << "\n按任意键退出...";
     std::cin.get();

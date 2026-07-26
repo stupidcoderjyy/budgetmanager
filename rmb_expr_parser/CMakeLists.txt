@@ -28,9 +28,9 @@ add_custom_command(
         OUTPUT ${GENERATED_FILES}
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/lang.txt ${SCRIPT}
         COMMAND ${CMAKE_COMMAND} -P ${GENERATE_CONFIG_OUT}
-        COMMAND stupidcoder.cc ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/cc.config.json
+        COMMAND stupidcoder.cc ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${NAME}.cc.config.json
         WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-        DEPENDS ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/generate_config.cmake
+        DEPENDS ${GENERATE_CONFIG_OUT}
         COMMENT "Generating rmb_expr_parser data files"
 )
 

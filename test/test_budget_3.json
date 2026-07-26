@@ -1,0 +1,17 @@
+{
+  "A": {
+    "weight": 50,
+    "items": {
+      "A1": { "weight": 100 }
+    },
+    "actions": {
+      "b-": "shift($B$)"
+    }
+  },
+  "B": {
+    "weight": 50,
+    "items": {
+      "B1": { "weight": 100 }
+    }
+  }
+}

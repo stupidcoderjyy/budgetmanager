@@ -6,13 +6,15 @@
 
 #include <format>
 
+namespace rmb_expr {
+
 common::TokenMatchResult TokenRmb::OnMatched(const std::string& lexeme, common::CompilerInput& ci) {
     val = Rmb::Parse(lexeme);
     return common::TokenMatchResult::kAccept;
 }
 
 common::TokenMatchResult TokenId::OnMatched(const std::string& lexeme, common::CompilerInput& ci) {
-    val_ = lexeme;
+    val = lexeme;
     return common::TokenMatchResult::kAccept;
 }
 
@@ -26,17 +28,31 @@ void RmbExprLexerCore::InitTokenSuppliers(std::vector<common::TokenSupplier>& ve
 }
 
 RmbExprParserCore::RmbExprParserCore() : RmbExprParserData() {
-    functions_["MIN"] = {[](auto& stack) {
+    functions_["min"] = {[](auto& stack) {
         Rmb v1 = stack.top();
         stack.pop();
         Rmb v2 = stack.top();
         stack.pop();
         stack.push(std::min(v1.value, v2.value));
     }, 2};
+
+    functions_["clamp"] = {[](auto& stack) {
+        Rmb max = stack.top();
+        stack.pop();
+        Rmb min = stack.top();
+        stack.pop();
+        if (max < min) {
+            throw std::runtime_error("clamp(): max < min");
+        }
+        Rmb value = stack.top();
+        stack.pop();
+        stack.push(std::clamp(value, min, max));
+    }, 3};
 }
 
 void RmbExprParserCore::SetDefaultValue(Rmb rmb) {
     variables_["default_value"] = rmb;
+    result_ = rmb;
 }
 
 // ROOT → expr
@@ -75,7 +91,7 @@ void RmbExprParserCore::ReduceExpr3(const std::vector<std::unique_ptr<Token>>& p
 
 // expr → @id '(' args ')'
 void RmbExprParserCore::ReduceExpr4(const std::vector<std::unique_ptr<Token>>& props) {
-    const auto& func_name = props[0]->Cast<TokenId>().val_;
+    const auto& func_name = props[0]->Cast<TokenId>().val;
     if (!functions_.contains(func_name)) {
         throw std::runtime_error("unknown function: " + func_name);
     }
@@ -94,7 +110,7 @@ void RmbExprParserCore::ReduceExpr5(const std::vector<std::unique_ptr<Token>>& p
 
 // expr → @id
 void RmbExprParserCore::ReduceExpr6(const std::vector<std::unique_ptr<Token>>& props) {
-    const auto& var_name = props[0]->Cast<TokenId>().val_;
+    const auto& var_name = props[0]->Cast<TokenId>().val;
     stack_.push(variables_[var_name]);
 }
 // args → arg
@@ -109,3 +125,5 @@ void RmbExprParserCore::ReduceArgs1(const std::vector<std::unique_ptr<Token>>& p
 
 // arg → expr
 void RmbExprParserCore::ReduceArg(const std::vector<std::unique_ptr<Token>>& props) {}
+
+}  // namespace rmb_expr

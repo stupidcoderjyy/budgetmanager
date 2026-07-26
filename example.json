@@ -2,15 +2,23 @@
   "固定支出": {
     "weight": 20,
     "items": {
-      "通用": { "weight": 100 }
+      "通用": { "weight": 100, "value": "clamp(default_value, 0, 1000)" }
+    },
+    "actions": {
+      "b+": "shift($投资与储蓄$, $社交支出$, $消费支出$)",
+      "b-": "shift($消费支出$, $社交支出$, $投资与储蓄$)"
     }
   },
   "再生产支出": {
     "weight": 40,
     "items": {
-      "生活用品": { "weight": 35 },
-      "吃饭": { "weight": 55 },
-      "饮料": { "weight": 10 }
+      "生活用品": { "weight": 35, "value": "clamp(default_value, 0, 2000)" },
+      "吃饭": { "weight": 55, "value": "clamp(default_value, 0, 1500)" },
+      "饮料": { "weight": 10, "value": "min(default_value, 600)" }
+    },
+    "actions": {
+      "b+": "shift($投资与储蓄$, $社交支出$, $消费支出$)",
+      "b-": "shift($消费支出$, $社交支出$, $投资与储蓄$)"
     }
   },
   "投资与储蓄": {
@@ -29,14 +37,15 @@
   "消费支出": {
     "weight": 10,
     "items": {
-      "电脑桌(222)": { "weight": 1, "value": "MIN(222, default_value)" },
-      "工学椅(720.8)": { "weight": 2, "value": "MIN(720.8, default_value)" },
-      "键盘(444.6)": { "weight": 0.5, "value": "MIN(444.6, default_value)" },
-      "鼠标(189)": { "weight": 0.5, "value": "MIN(189, default_value)" },
-      "GTA6(10k)": { "weight": 0.5, "value": "MIN(10000, default_value)" }
+      "电脑桌(222)": { "weight": 1, "value": "min(222, default_value)" },
+      "工学椅(720.8)": { "weight": 2, "value": "min(720.8, default_value)" },
+      "键盘(444.6)": { "weight": 0.5, "value": "min(444.6, default_value)" },
+      "鼠标(189)": { "weight": 0.5, "value": "min(189, default_value)" },
+      "GTA6(10k)": { "weight": 0.5, "value": "min(10000, default_value)" }
     },
     "actions": {
-      "overflow": "STORE(\"再生产支出\", \"固定支出\", \"投资与储蓄\")"
+      "b+": "shift($投资与储蓄$)",
+      "b-": "reject()"
     }
   }
 }

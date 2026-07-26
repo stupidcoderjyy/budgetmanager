@@ -8,10 +8,15 @@
 #include <sstream>
 
 std::string Rmb::Format() const {
-    uint64_t yuan = value / 100;
-    uint64_t fen = value % 100;
     std::ostringstream oss;
-    oss << "￥" << yuan << "." << std::setw(2) << std::setfill('0') << fen;
+    int64_t val = value;
+    if (val < 0) {
+        oss << "-";
+        val = -val;
+    }
+    int64_t yuan = val / 100;
+    int64_t fen = val % 100;
+    oss << yuan << "." << std::setw(2) << std::setfill('0') << fen;
     return oss.str();
 }
 

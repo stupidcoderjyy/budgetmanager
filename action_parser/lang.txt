@@ -1,17 +1,21 @@
 %%TOKEN
 
-string: "\"[^\"]*\"";
+string: "$[^$]*$";
 id: "\a\w*";
 
 %%
 
 %%SYNTAX
 
-stmt : @id '(' args ')'
+stmt : @id '(' arg_list ')'
      ;
 
 expr : @string
      ;
+
+arg_list : args
+         | @~
+         ;
 
 args : arg
      | args ',' arg

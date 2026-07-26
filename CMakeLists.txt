@@ -18,6 +18,8 @@ add_executable(${PROJECT_NAME} main.cpp)
 target_link_libraries(${PROJECT_NAME}
         stupidcoder::common
         stupidcoder::budgetmanager_core
+        stupidcoder::rmb_expr_parser
+        stupidcoder::action_parser
 )
 
 add_subdirectory(core)
@@ -27,13 +29,13 @@ add_subdirectory(thirdparty)
 add_subdirectory(test)
 
 # 复制 example.json 到构建目录
-add_custom_target(copy_json ALL
+add_custom_target(copy_example_json_files
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${PROJECT_SOURCE_DIR}/example.json
-        ${CMAKE_BINARY_DIR}/example.json
-        COMMENT "Copying example.json to build directory"
+            ${CMAKE_CURRENT_SOURCE_DIR}/example.json
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        COMMENT "Copying example.json to runtime directory"
 )
-add_dependencies(${PROJECT_NAME} copy_json)
+add_dependencies(${PROJECT_NAME} copy_example_json_files)
 
 # 代码格式化
 find_program(CLANG_FORMAT

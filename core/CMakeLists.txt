@@ -2,11 +2,9 @@ set(TARGET budgetmanager_core)
 
 add_library(${TARGET} STATIC
         budget.cpp
-        rmb.h
         rmb.cpp
-        budget.h
         rmb_expr_parser_core.cpp
-        rmb_expr_parser_core.h
+        action_parser_core.cpp
 )
 
 target_link_libraries(${TARGET} PRIVATE

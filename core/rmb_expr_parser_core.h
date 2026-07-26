@@ -12,19 +12,21 @@
 
 using common::Token;
 
-struct TokenRmb : rmb_expr::gen::TokenRmb {
+namespace rmb_expr {
+
+struct TokenRmb : gen::TokenRmb {
     Rmb val{};
     common::TokenMatchResult OnMatched(
             const std::string& lexeme, common::CompilerInput& ci) override;
 };
 
-struct TokenId : rmb_expr::gen::TokenId {
-    std::string val_;
+struct TokenId : gen::TokenId {
+    std::string val;
     common::TokenMatchResult OnMatched(
             const std::string& lexeme, common::CompilerInput& ci) override;
 };
 
-struct RmbExprLexerCore : rmb_expr::gen::RmbExprLexerData {
+struct RmbExprLexerCore : gen::RmbExprLexerData {
     void InitTokenSuppliers(std::vector<common::TokenSupplier>& vec) override;
 };
 
@@ -33,11 +35,12 @@ struct FuncInfo {
     int argc;
 };
 
-class RmbExprParserCore : public rmb_expr::gen::RmbExprParserData {
+class RmbExprParserCore : public gen::RmbExprParserData {
 public:
     RmbExprParserCore();
     Rmb result() const { return result_; }
     void SetDefaultValue(Rmb rmb);
+
 protected:
     // ROOT → expr
     void ReduceRoot(const std::vector<std::unique_ptr<Token>>& props) override;
@@ -69,5 +72,7 @@ private:
     int argc_ = 0;
     Rmb result_;
 };
+
+}  // namespace rmb_expr
 
 #endif  //BUDGETMANAGER_RMB_EXPR_PARSER_CORE_H

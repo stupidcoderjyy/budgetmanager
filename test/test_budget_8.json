@@ -1,0 +1,10 @@
+{
+  "A": {
+    "weight": 1,
+    "items": {
+      "A1": { "weight": 50, "value": "min(default_value, 20)" },
+      "A2": { "weight": 25 },
+      "A3": { "weight": 25 }
+    }
+  }
+}
