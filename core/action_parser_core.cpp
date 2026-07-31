@@ -28,18 +28,22 @@ void ActionLexerCore::InitTokenSuppliers(std::vector<common::TokenSupplier>& vec
 }
 
 ActionParserCore::ActionParserCore(Budget& budget)
-    : ActionParserData(), budget_(budget), budget_class_() {
+    : ActionParserData(), budget_(budget), budget_class_(), unbalanced_() {
     functions_["reject"] = {[](auto&, int) { return ReturnType::kReject; }, 0};
 
-    functions_["shift"] = {[this](auto&, int argc) {
-        Rmb balance = budget_class_->balance;
-        for (int i = 0; i < argc && balance != 0; i++) {
-            balance = budget_.Shift(stack_.top(), balance);
-            budget_class_->balance = balance;
-            stack_.pop();
+    functions_["move"] = {[this](auto&, int) {
+        auto& bc = budget_.GetBudgetClass(stack_.top());
+        budget_.Move(bc, budget_class_->balance);
+        budget_class_->balance = 0;
+        unbalanced_->erase(budget_class_);
+        if (bc.balance == 0) {
+            unbalanced_->erase(&bc);
+        } else {
+            unbalanced_->insert(&bc);
         }
-        return balance == 0 ? ReturnType::kAccept : ReturnType::kFailed;
-    }, ARGC_ANY};
+        stack_.pop();
+        return ReturnType::kAccept;
+    }, 1};
 }
 
 // ROOT → stmt

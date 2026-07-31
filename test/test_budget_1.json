@@ -1,16 +1,13 @@
 {
-  "一": {
+  "A": {
     "weight": 50,
     "items": {
-      "A1": { "weight": 50, "value": "min(50, default_value)" },
-      "A2": { "weight": 25, "value": "min(100, default_value)" },
-      "A3": { "weight": 25, "value": "min(100, default_value)" }
-    },
-    "actions": {
-      "b+": "shift($二$)"
+      "A1": { "weight": 50 },
+      "A2": { "weight": 25 },
+      "A3": { "weight": 25 }
     }
   },
-  "二": {
+  "B": {
     "weight": 50,
     "items": {
       "B1": { "weight": 100 }

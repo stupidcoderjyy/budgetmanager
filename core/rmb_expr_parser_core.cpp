@@ -35,7 +35,13 @@ RmbExprParserCore::RmbExprParserCore() : RmbExprParserData() {
         stack.pop();
         stack.push(std::min(v1.value, v2.value));
     }, 2};
-
+    functions_["max"] = {[](auto& stack) {
+        Rmb v1 = stack.top();
+        stack.pop();
+        Rmb v2 = stack.top();
+        stack.pop();
+        stack.push(std::max(v1.value, v2.value));
+    }, 2};
     functions_["clamp"] = {[](auto& stack) {
         Rmb max = stack.top();
         stack.pop();
@@ -52,6 +58,10 @@ RmbExprParserCore::RmbExprParserCore() : RmbExprParserData() {
 
 void RmbExprParserCore::SetDefaultValue(Rmb rmb) {
     variables_["default_value"] = rmb;
+}
+
+void RmbExprParserCore::SetValue(Rmb rmb) {
+    variables_["value"] = rmb;
     result_ = rmb;
 }
 

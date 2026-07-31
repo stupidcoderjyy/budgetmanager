@@ -35,9 +35,7 @@ int main(int argc, char* argv[]) {
         }
         Budget budget(argv[1]);
         std::cout << "总预算: ";
-        Rmb total = ReadRmb();
-        budget.SetCurrent(&ReadCurrentBalance);
-        budget.Dispatch(total);
+        budget.Dispatch(ReadRmb(), &ReadCurrentBalance);
         budget.Print();
     } catch (const std::exception& e) {
         std::cerr << "错误: " << e.what() << std::endl;

@@ -13,6 +13,9 @@ AlignAfterOpenBracket: false
 # 2. 设置续行缩进为 IndentWidth 的两倍（8 空格）
 ContinuationIndentWidth: 8
 
+# 禁止对齐操作数，避免缩进随冒号位置变化
+AlignOperands: false
+
 # 3. 允许函数参数按行打包（若希望每个参数单独一行，可设为 false）
 BinPackParameters: false   # 改为 false 可强制每个参数单独一行；若为 true，clang-format 会在行数不够时压缩参数，但仍受 AlignAfterOpenBracket 控制
 # ------------------

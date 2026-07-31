@@ -6,10 +6,11 @@
 #define BUDGETMANAGER_ACTION_PARSER_CORE_H
 #include <compile/lexer.h>
 
+#include <set>
 #include <stack>
 
 #include "action_parser_data.h"
-#include "rmb.h"
+#include "budget_class.h"
 
 using common::Token;
 
@@ -44,7 +45,10 @@ struct FuncInfo {
 class ActionParserCore : public gen::ActionParserData {
 public:
     explicit ActionParserCore(Budget& budget);
-    void set_budget_class(BudgetClass* budget_class) { budget_class_ = budget_class; }
+    void set_budget_class(BudgetClass& budget_class) { budget_class_ = &budget_class; }
+    void set_unbalanced(std::set<BudgetClass*, BudgetClassPtrCompare>& unbalanced) {
+        unbalanced_ = &unbalanced;
+    }
     ReturnType return_type() const { return return_type_; }
 
 protected:
@@ -73,6 +77,7 @@ private:
     ReturnType return_type_ = ReturnType::kReject;
     Budget& budget_;
     BudgetClass* budget_class_;
+    std::set<BudgetClass*, BudgetClassPtrCompare>* unbalanced_;
 };
 
 }  // namespace action

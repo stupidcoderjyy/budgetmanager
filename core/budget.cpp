@@ -11,21 +11,11 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <stdexcept>
 #include <unordered_set>
 
 #include "rmb_expr_parser_core.h"
-
-void BudgetClass::Lock() {
-    if (locked) {
-        throw std::runtime_error(std::format("不能对已锁定的预算类'{}'执行操作", name));
-    }
-    locked = true;
-}
-
-void BudgetClass::Unlock() {
-    locked = false;
-}
 
 Budget::Budget(const std::string& json_file)
     : rmb_expr_lexer_(rmb_expr_lexer_core_),
@@ -45,36 +35,33 @@ Budget::Budget(const std::string& json_file)
     NormalizeWeight();
 }
 
-void Budget::SetCurrent(const std::function<Rmb(BudgetClass&, BudgetClassItem&)>& getter) {
-    for (auto& clz : budget_classes_) {
-        for (auto& item : clz.items) {
-            item.original = getter(clz, item);
-            item.value = item.original;
-            total_budget_ += item.original;
+void Budget::Dispatch(
+        Rmb budget, const std::function<Rmb(BudgetClass&, BudgetClassItem&)>& init_value_setter) {
+    total_budget_ = budget;
+    SetInitValues(init_value_setter);
+    SetDefaultValues();
+    SetValuesFromExpr();
+    for (auto& bc : budget_classes_) {
+        BalanceInClass(bc);
+    }
+    std::set<BudgetClass*, BudgetClassPtrCompare> unbalanced;
+    for (auto& bc : budget_classes_) {
+        if (bc.balance != 0) {
+            unbalanced.insert(&bc);
         }
     }
-}
-
-void Budget::Dispatch(Rmb budget) {
-    total_budget_ += budget;
-    Rmb actual_total{};
-    for (int i = 0; i < budget_classes_.size(); ++i) {
-        auto& clz = budget_classes_[i];
-        if (i == budget_classes_.size() - 1) {
-            Shift(clz, budget - actual_total);
-        } else {
-            Rmb delta = std::floor(static_cast<double>(budget.value) * clz.weight);
-            Shift(clz, delta);
-            actual_total += delta;
-        }
+    for (int i = 0; i < 20 && !unbalanced.empty(); ++i) {
+        auto* bc = *unbalanced.begin();
+        BalanceClassByAction(*bc, unbalanced);
     }
-}
-
-Rmb Budget::Shift(const std::string& name, Rmb value) {
-    if (!budget_class_map_.contains(name)) {
-        throw std::runtime_error("unknown budget class: " + name);
+    if (!unbalanced.empty()) {
+        Rmb total = std::ranges::fold_left(
+                unbalanced | std::views::transform([](const auto* bc) { return bc->balance; }),
+                Rmb::Of(), std::plus());
+        std::cout << common::print::Styled(std::format("未能平衡预算, balance={}", total.Format()),
+                             common::print::Foreground::kFgRed)
+                  << std::endl;
     }
-    return Shift(budget_classes_[budget_class_map_[name]], value);
 }
 
 void Budget::Print() const {
@@ -90,15 +77,15 @@ void Budget::Print() const {
     double total_weight_actual = 0;
     Rmb total_original, total_budget_actual;
     for (auto& clz : budget_classes_) {
-        for (auto& [name, weight, actions, orig, value] : clz.items) {
+        for (auto& [name, weight, priority, expr, init_val, default_val, actual_val] : clz.items) {
             std::cout << PadStyled(std::format("{}/{}", clz.name, name), 30);
             double initial_weight = weight * clz.weight;
             Rmb initial_budget =
                     std::floor(initial_weight * static_cast<double>(total_budget_.value));
-            double actual_weight =
-                    static_cast<double>(value.value) / static_cast<double>(total_budget_.value);
-            Rmb actual_budget = value;
-            std::cout << PadStyled(std::format("{}", orig.Format()), 10);
+            double actual_weight = static_cast<double>(actual_val.value) /
+                    static_cast<double>(total_budget_.value);
+            Rmb actual_budget = actual_val;
+            std::cout << PadStyled(std::format("{}", init_val.Format()), 10);
             std::cout << PadStyled(std::format("{:.2f}%", initial_weight * 100.0), 10);
             std::cout << PadStyled(std::format("{}", initial_budget.Format()), 10);
 
@@ -110,7 +97,7 @@ void Budget::Print() const {
                 std::cout << PadStyled("+" + delta.Format(), 3, Align::kLeft, Foreground::kFgGreen);
             }
             std::cout << '\n';
-            total_original += orig;
+            total_original += init_val;
             total_weight_actual += actual_weight;
             total_budget_actual += actual_budget;
         }
@@ -171,8 +158,16 @@ void Budget::LoadJson(const nlohmann::json& j) {
             if (item_data.contains("value") && item_data["value"].is_string()) {
                 item.value_expr = item_data["value"].get<std::string>();
             }
+            if (item_data.contains("priority") && item_data["priority"].is_number_integer()) {
+                item.priority = item_data["priority"].get<int>();
+            }
             bc.items.push_back(std::move(item));
         }
+        if (clz_data.contains("priority") && clz_data["priority"].is_number_integer()) {
+            bc.priority = clz_data["priority"].get<int>();
+        }
+
+        std::ranges::sort(bc.items, [](auto& i1, auto& i2) { return i1.priority < i2.priority; });
         budget_class_map_[clz_name] = budget_classes_.size();
         budget_classes_.push_back(std::move(bc));
     }
@@ -197,97 +192,97 @@ void NormalizeItemWeights(const std::string& type, std::vector<I>& items) {
 
 void Budget::NormalizeWeight() {
     NormalizeItemWeights("预算类", budget_classes_);
+    for (auto& bc : budget_classes_) {
+        NormalizeItemWeights("预算条目", bc.items);
+    }
+}
+
+void Budget::SetInitValues(const std::function<Rmb(BudgetClass&, BudgetClassItem&)>& getter) {
     for (auto& clz : budget_classes_) {
-        NormalizeItemWeights("预算条目", clz.items);
+        for (auto& item : clz.items) {
+            item.init_value = getter(clz, item);
+            item.value += item.init_value;
+        }
     }
 }
 
-void Budget::UpdateClass(BudgetClass& bc, std::unordered_set<int>& potential_items) {
-    // 覆盖默认值
-    for (int i : potential_items) {
-        auto& item = bc.items[i];
-        if (item.value_expr.empty()) {
-            continue;
+template <typename I>
+Rmb ComputeDefault(const std::vector<I>& vec, I& item, Rmb& rest, const Rmb& total) {
+    Rmb result;
+    if (&vec.back() == &item) {
+        result = rest;
+        rest = 0;
+    } else {
+        result = std::floor(static_cast<double>(total.value) * item.weight);
+        rest -= result;
+    }
+    return result;
+}
+
+void Budget::SetDefaultValues() {
+    Rmb bc_rest = total_budget_;
+    for (auto& bc : budget_classes_) {
+        Rmb item_total = ComputeDefault(budget_classes_, bc, bc_rest, total_budget_);
+        Rmb item_rest = item_total;
+        for (auto& item : bc.items) {
+            item.default_value = ComputeDefault(bc.items, item, item_rest, item_total);
+            item.value += item.default_value;
         }
-        Rmb old = item.value;
-        rmb_expr_parser_core_.SetDefaultValue(old);
-        auto ci = common::CompilerInput::FromString(item.value_expr);
-        try {
-            rmb_expr_parser_.Parse(rmb_expr_lexer_, *ci);
-        } catch (common::CompileError& e) {
-            std::cerr << e.FormatErrorMessage() << std::endl;
-            throw std::runtime_error(std::format("无法更新预算: {}/{}", bc.name, item.name));
-        }
-        item.value = rmb_expr_parser_core_.result();
-        bc.balance += old - item.value;
     }
 }
 
-Rmb Budget::Shift(BudgetClass& bc, Rmb value) {
-    bc.Lock();
+void Budget::SetValuesFromExpr() {
+    for (auto& bc : budget_classes_) {
+        for (auto& item : bc.items) {
+            SetItemValueFromExpr(bc, item);
+        }
+    }
+}
+
+void Budget::SetItemValueFromExpr(BudgetClass& bc, BudgetClassItem& item) {
+    if (item.value_expr.empty()) {
+        return;
+    }
+    Rmb old = item.value;
+    rmb_expr_parser_core_.SetDefaultValue(item.default_value);
+    rmb_expr_parser_core_.SetValue(old);
+    auto ci = common::CompilerInput::FromString(item.value_expr);
+    try {
+        rmb_expr_parser_.Parse(rmb_expr_lexer_, *ci);
+    } catch (common::CompileError& e) {
+        std::cerr << e.FormatErrorMessage() << std::endl;
+        throw std::runtime_error(std::format("无法从表达式更新预算: {}/{}", bc.name, item.name));
+    }
+    item.value = rmb_expr_parser_core_.result();
+    bc.balance += old - item.value;
+}
+
+void Budget::BalanceInClass(BudgetClass& bc) {
+    if (bc.balance == 0) {
+        return;
+    }
+    if (bc.balance > 0) {
+        BalanceInClass<true>(bc);
+    } else {
+        BalanceInClass<false>(bc);
+    }
+}
+
+// 向预算类中存入或提取金额
+void Budget::Move(BudgetClass& bc, Rmb value) {
     bc.balance += value;
-    // 对于剩余值，首先尝试在类内部再分配
-    Rmb old_balance;
-    bool use_weight = true;
-    std::unordered_set<int> potential_items;
-    std::vector<Rmb> old_values;
-    for (int i = 0; i < bc.items.size(); i++) {
-        potential_items.insert(i);
-        old_values.push_back(bc.items[i].value);
-    }
-    int iter = 0;
-    do {
-        if (bc.balance == 0) {
-            break;
-        }
-        old_balance = bc.balance;
-        // 计算默认值
-        Rmb actual_total{};
-        int size = 0;
-        for (int i : potential_items) {
-            auto& item = bc.items[i];
-            Rmb delta;
-            if (use_weight) {
-                delta = std::floor(static_cast<double>(old_balance.value) * item.weight);
-            } else {
-                delta = std::floor(static_cast<double>(old_balance.value) /
-                                   static_cast<double>(potential_items.size()));
-            }
-            if (delta < 0) {
-                delta = -std::min(-delta, item.value);
-            }
-            actual_total += delta;
-            if (++size == potential_items.size() && old_balance > 0) {
-                delta += old_balance - actual_total;
-            }
-            item.value += delta;
-            bc.balance -= delta;
-        }
-        UpdateClass(bc, potential_items);
-        // 移除预算不变的条目
-        std::vector<int> to_remove;
-        to_remove.reserve(potential_items.size());
-        for (int i : potential_items) {
-            if (auto& item = bc.items[i]; item.value == old_values[i]) {
-                to_remove.push_back(i);
-            } else {
-                old_values[i] = item.value;
-            }
-        }
-        for (int i : to_remove) {
-            potential_items.erase(i);
-        }
-        if (iter++ == 10) {
-            use_weight = false;
-        }
-    } while (old_balance != bc.balance);
-    // 对于无法再分配的剩余值，执行跨类操作
-    RunAction(bc);
-    bc.Unlock();
-    return bc.balance;
+    BalanceInClass(bc);
 }
 
-void Budget::RunAction(BudgetClass& bc) {
+BudgetClass& Budget::GetBudgetClass(const std::string& name) {
+    if (!budget_class_map_.contains(name)) {
+        throw std::runtime_error("unknown budget class: " + name);
+    }
+    return budget_classes_[budget_class_map_[name]];
+}
+
+void Budget::BalanceClassByAction(
+        BudgetClass& bc, std::set<BudgetClass*, BudgetClassPtrCompare>& unbalanced) {
     action::ActionParserCore apc(*this);
     if (bc.balance == 0) {
         return;
@@ -299,7 +294,8 @@ void Budget::RunAction(BudgetClass& bc) {
         type = action::ReturnType::kReject;
         goto END;
     }
-    apc.set_budget_class(&bc);
+    apc.set_budget_class(bc);
+    apc.set_unbalanced(unbalanced);
     try {
         auto ci = common::CompilerInput::FromString(action_expr);
         common::Parser(apc).Parse(action_lexer_, *ci);

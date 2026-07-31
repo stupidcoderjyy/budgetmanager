@@ -2,16 +2,15 @@
   "A": {
     "weight": 50,
     "items": {
-      "A1": { "weight": 100 }
-    },
-    "actions": {
-      "b-": "shift($B$)"
+      "A1": { "weight": 50, "value": "75" },
+      "A2": { "weight": 50 }
     }
   },
   "B": {
     "weight": 50,
     "items": {
-      "B1": { "weight": 100 }
+      "B1": { "weight": 50, "value": "25" },
+      "B2": { "weight": 50 }
     }
   }
 }

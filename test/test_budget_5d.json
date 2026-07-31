@@ -1,0 +1,39 @@
+{
+  "A": {
+    "weight": 50,
+    "priority": 4,
+    "items": {
+      "A": { "weight": 50, "value": "75" }
+    },
+    "actions": {
+      "b-": "move($B$)"
+    }
+  },
+  "B": {
+    "weight": 50,
+    "priority": 1,
+    "items": {
+      "B": { "weight": 50, "value": "65" }
+    },
+    "actions": {
+      "b-": "move($C$)"
+    }
+  },
+  "C": {
+    "weight": 50,
+    "priority": 3,
+    "items": {
+      "C": { "weight": 50, "value": "60" }
+    },
+    "actions": {
+      "b-": "move($D$)"
+    }
+  },
+  "D": {
+    "weight": 50,
+    "priority": 2,
+    "items": {
+      "D": { "weight": 50, "value": "clamp(value, 0, 100)" }
+    }
+  }
+}

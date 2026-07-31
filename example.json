@@ -1,51 +1,63 @@
 {
-  "固定支出": {
+  "机动支出": {
     "weight": 20,
+    "priority": 6,
     "items": {
-      "通用": { "weight": 100, "value": "clamp(default_value, 0, 1000)" }
+      "通用机动": { "weight": 100, "value": "clamp(value, 500, 1000)" }
     },
     "actions": {
-      "b+": "shift($投资与储蓄$, $社交支出$, $消费支出$)",
-      "b-": "shift($消费支出$, $社交支出$, $投资与储蓄$)"
+      "b+": "move($消费支出$)",
+      "b-": "move($消费支出$)"
     }
   },
   "再生产支出": {
     "weight": 40,
+    "priority": 6,
     "items": {
-      "生活用品": { "weight": 35, "value": "clamp(default_value, 0, 2000)" },
-      "吃饭": { "weight": 55, "value": "clamp(default_value, 0, 1500)" },
-      "饮料": { "weight": 10, "value": "min(default_value, 600)" }
+      "生活用品": { "weight": 3, "value": "clamp(default_value, 500, 1500)" },
+      "饮食": { "weight": 7, "value": "clamp(default_value, 500, 1500)" }
     },
     "actions": {
-      "b+": "shift($投资与储蓄$, $社交支出$, $消费支出$)",
-      "b-": "shift($消费支出$, $社交支出$, $投资与储蓄$)"
+      "b+": "move($消费支出$)",
+      "b-": "move($消费支出$)"
     }
   },
   "投资与储蓄": {
     "weight": 20,
+    "priority": 1,
     "items": {
-      "固定储蓄": { "weight": 1 },
-      "变现探索": { "weight": 1 }
+      "固定储蓄": { "weight": 1, "value": "max(value, 0)" },
+      "技能与商业": { "weight": 1, "value": "clamp(value, 0, 2000)", "priority": -1 }
+    },
+    "actions": {
+      "b+": "reject()",
+      "b-": "reject()"
     }
   },
   "社交支出": {
     "weight": 10,
+    "priority": 4,
     "items": {
-      "通用": { "weight": 1 }
+      "通用社交": { "weight": 1, "value": "clamp(value, 0, 1000)" }
+    },
+    "actions": {
+      "b+": "move($投资与储蓄$)",
+      "b-": "move($投资与储蓄$)"
     }
   },
   "消费支出": {
     "weight": 10,
+    "priority": 5,
     "items": {
-      "电脑桌(222)": { "weight": 1, "value": "min(222, default_value)" },
-      "工学椅(720.8)": { "weight": 2, "value": "min(720.8, default_value)" },
-      "键盘(444.6)": { "weight": 0.5, "value": "min(444.6, default_value)" },
-      "鼠标(189)": { "weight": 0.5, "value": "min(189, default_value)" },
-      "GTA6(10k)": { "weight": 0.5, "value": "min(10000, default_value)" }
+      "电脑桌(222)": { "weight": 1, "value": "clamp(value, 0, 222)" },
+      "工学椅(720.8)": { "weight": 2, "value": "clamp(value, 0, 720.8)" },
+      "键盘(444.6)": { "weight": 0.5, "value": "clamp(value, 0, 444.6)" },
+      "鼠标(189)": { "weight": 0.5, "value": "clamp(value, 0, 189)" },
+      "GTA6(10k)": { "weight": 0.5, "value": "clamp(value, 0, 10000)" }
     },
     "actions": {
-      "b+": "shift($投资与储蓄$)",
-      "b-": "reject()"
+      "b+": "move($社交支出$)",
+      "b-": "move($社交支出$)"
     }
   }
 }

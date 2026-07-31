@@ -40,6 +40,7 @@ public:
     RmbExprParserCore();
     Rmb result() const { return result_; }
     void SetDefaultValue(Rmb rmb);
+    void SetValue(Rmb rmb);
 
 protected:
     // ROOT → expr

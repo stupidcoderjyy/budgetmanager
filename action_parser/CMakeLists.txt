@@ -28,7 +28,7 @@ add_custom_command(
         OUTPUT ${GENERATED_FILES}
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/lang.txt ${SCRIPT}
         COMMAND ${CMAKE_COMMAND} -P ${GENERATE_CONFIG_OUT}
-        COMMAND stupidcoder.cc ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${NAME}.cc.config.json
+        COMMAND stupidcoder.cc ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${NAME}.cc.config.json --debug
         WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
         DEPENDS ${GENERATE_CONFIG_OUT}
         COMMENT "Generating action_parser data files"

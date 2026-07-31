@@ -2,25 +2,19 @@
   "A": {
     "weight": 50,
     "items": {
-      "A1": { "weight": 100 }
+      "A": { "weight": 50, "value": "75" }
     },
     "actions": {
-      "b-": "shift($B$)"
+      "b-": "move($B$)"
     }
   },
   "B": {
-    "weight": 25,
+    "weight": 50,
     "items": {
-      "B1": { "weight": 100 }
+      "B": { "weight": 50, "value": "25" }
     },
     "actions": {
-      "b-": "shift($C$)"
-    }
-  },
-  "C": {
-    "weight": 25,
-    "items": {
-      "C1": { "weight": 100 }
+      "b+": "move($A$)"
     }
   }
 }

@@ -2,25 +2,10 @@
   "A": {
     "weight": 50,
     "items": {
-      "A1": { "weight": 100, "value": "min(100, default_value)" }
-    },
-    "actions": {
-      "b+": "shift($B$)"
-    }
-  },
-  "B": {
-    "weight": 25,
-    "items": {
-      "B1": { "weight": 100, "value": "min(75, default_value)" }
-    },
-    "actions": {
-      "b+": "shift($C$)"
-    }
-  },
-  "C": {
-    "weight": 25,
-    "items": {
-      "C1": { "weight": 100 }
+      "A1": { "weight": 25, "value": "20" },
+      "A2": { "weight": 25, "value": "max(value, 30)" },
+      "A3": { "weight": 25, "value": "min(value, 20)" },
+      "A4": { "weight": 25, "value": "clamp(value, 30, 40)" }
     }
   }
 }
