@@ -6,6 +6,8 @@
 
 #include <format>
 
+#include "budget_class.h"
+
 namespace rmb_expr {
 
 common::TokenMatchResult TokenRmb::OnMatched(const std::string& lexeme, common::CompilerInput& ci) {
@@ -56,13 +58,15 @@ RmbExprParserCore::RmbExprParserCore() : RmbExprParserData() {
     }, 3};
 }
 
-void RmbExprParserCore::SetDefaultValue(Rmb rmb) {
-    variables_["default_value"] = rmb;
+void RmbExprParserCore::SetVariables(const BudgetClassItem& item) {
+    SetVariables(item.init_value, item.default_value, item.value);
 }
 
-void RmbExprParserCore::SetValue(Rmb rmb) {
-    variables_["value"] = rmb;
-    result_ = rmb;
+void RmbExprParserCore::SetVariables(Rmb init_val, Rmb default_val, Rmb val) {
+    variables_["init_value"] = init_val;
+    variables_["default_value"] = default_val;
+    variables_["value"] = val;
+    result_ = val;
 }
 
 // ROOT → expr

@@ -1,4 +1,5 @@
 #include <Windows.h>
+#include <util/print_util.h>
 
 #include <iostream>
 #include <string>
@@ -38,7 +39,9 @@ int main(int argc, char* argv[]) {
         budget.Dispatch(ReadRmb(), &ReadCurrentBalance);
         budget.Print();
     } catch (const std::exception& e) {
-        std::cerr << "错误: " << e.what() << std::endl;
+        using common::print::Foreground;
+        using common::print::Styled;
+        std::cout << Styled(std::format("错误: {}", e.what()), Foreground::kFgRed) << std::endl;
     }
     std::cout << "\n按任意键退出...";
     std::cin.get();

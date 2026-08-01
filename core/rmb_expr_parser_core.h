@@ -10,6 +10,7 @@
 #include "rmb.h"
 #include "rmb_expr_parser_data.h"
 
+struct BudgetClassItem;
 using common::Token;
 
 namespace rmb_expr {
@@ -39,8 +40,8 @@ class RmbExprParserCore : public gen::RmbExprParserData {
 public:
     RmbExprParserCore();
     Rmb result() const { return result_; }
-    void SetDefaultValue(Rmb rmb);
-    void SetValue(Rmb rmb);
+    void SetVariables(const BudgetClassItem& item);
+    void SetVariables(Rmb init_val, Rmb default_val, Rmb val);
 
 protected:
     // ROOT → expr

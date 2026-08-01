@@ -69,46 +69,32 @@ void Budget::Print() const {
     std::cout << '\n';
     std::cout << PadStyled("类型", 30);
     std::cout << PadStyled("初始预算", 10);
-    std::cout << PadStyled("预设权重", 10);
-    std::cout << PadStyled("预设预算", 10);
-    std::cout << PadStyled("实际权重", 10);
+    std::cout << PadStyled("默认预算", 10);
     std::cout << PadStyled("实际预算", 10);
     std::cout << '\n';
-    double total_weight_actual = 0;
-    Rmb total_original, total_budget_actual;
+    Rmb total_original, total_default, total_actual;
     for (auto& clz : budget_classes_) {
         for (auto& [name, weight, priority, expr, init_val, default_val, actual_val] : clz.items) {
             std::cout << PadStyled(std::format("{}/{}", clz.name, name), 30);
-            double initial_weight = weight * clz.weight;
-            Rmb initial_budget =
-                    std::floor(initial_weight * static_cast<double>(total_budget_.value));
-            double actual_weight = static_cast<double>(actual_val.value) /
-                    static_cast<double>(total_budget_.value);
-            Rmb actual_budget = actual_val;
             std::cout << PadStyled(std::format("{}", init_val.Format()), 10);
-            std::cout << PadStyled(std::format("{:.2f}%", initial_weight * 100.0), 10);
-            std::cout << PadStyled(std::format("{}", initial_budget.Format()), 10);
-
-            std::cout << PadStyled(std::format("{:.2f}%", actual_weight * 100.0), 10);
-            std::cout << PadStyled(std::format("{}", actual_budget.Format()), 10);
-            if (Rmb delta = actual_budget - initial_budget; delta < -5) {
+            std::cout << PadStyled(std::format("{}", default_val.Format()), 10);
+            std::cout << PadStyled(std::format("{}", actual_val.Format()), 10);
+            if (Rmb delta = actual_val - init_val; delta < 0) {
                 std::cout << PadStyled(delta.Format(), 3, Align::kLeft, Foreground::kFgRed);
-            } else if (delta > 5) {
+            } else if (delta > 0) {
                 std::cout << PadStyled("+" + delta.Format(), 3, Align::kLeft, Foreground::kFgGreen);
             }
             std::cout << '\n';
             total_original += init_val;
-            total_weight_actual += actual_weight;
-            total_budget_actual += actual_budget;
+            total_default += default_val;
+            total_actual += actual_val;
         }
     }
     std::cout << std::string(90, '-') << '\n';
     std::cout << PadStyled("总预算", 30);
     std::cout << PadStyled(total_original.Format(), 10);
-    std::cout << PadStyled("", 10);
-    std::cout << PadStyled("", 10);
-    std::cout << PadStyled(std::format("{:.2f}%", total_weight_actual * 100.0), 10);
-    std::cout << PadStyled(std::format("{}", total_budget_actual.Format()), 10);
+    std::cout << PadStyled(total_default.Format(), 10);
+    std::cout << PadStyled(total_actual.Format(), 10);
     std::cout << std::endl;
 }
 
@@ -244,8 +230,7 @@ void Budget::SetItemValueFromExpr(BudgetClass& bc, BudgetClassItem& item) {
         return;
     }
     Rmb old = item.value;
-    rmb_expr_parser_core_.SetDefaultValue(item.default_value);
-    rmb_expr_parser_core_.SetValue(old);
+    rmb_expr_parser_core_.SetVariables(item);
     auto ci = common::CompilerInput::FromString(item.value_expr);
     try {
         rmb_expr_parser_.Parse(rmb_expr_lexer_, *ci);

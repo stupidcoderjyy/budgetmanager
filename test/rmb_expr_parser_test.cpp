@@ -10,7 +10,7 @@
 
 Rmb Parse(const std::string& expr, Rmb default_val = 0) {
     rmb_expr::RmbExprParserCore pc;
-    pc.SetDefaultValue(default_val);
+    pc.SetVariables(0, default_val, 0);
     rmb_expr::RmbExprLexerCore lc;
     common::Lexer lexer(lc);
     common::Parser parser(pc);
